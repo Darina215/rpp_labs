@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+*.pyc
+*.svg
+.git/
+.gitignore
+README.md
+profiles/
