@@ -12,7 +12,8 @@ MAX_TRANSFER_H = 6
 
 def build_routes(flights: List[Dict[str, Any]],
                  origin: str,
-                 destination: str) -> List[Dict[str, Any]]:
+                 destination: str,
+                 limit: int = 20) -> List[Dict[str, Any]]:
     """
     Возвращает до 20 самых дешёвых маршрутов:
     прямые и с 1–2 пересадками.
@@ -80,4 +81,8 @@ def build_routes(flights: List[Dict[str, Any]],
                     routes.append(route_obj([f1, f2, f3]))
 
     routes.sort(key=lambda r: r["total_price"])
-    return routes[:20]
+
+    if limit is None:
+        return routes
+
+    return routes[:limit]

@@ -66,10 +66,12 @@ services:
     build:
       context: .
       dockerfile: search_service/Dockerfile
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
-      # sync | naive_async | full_async
-      SERVICE_VERSION: ${SERVICE_VERSION:-sync}
-      DB_URL: postgresql+psycopg://postgres:postgres@db:5432/flights
+      # sync | naive_async | full_async | fourth
+      SERVICE_VERSION: ${SERVICE_VERSION:-fourth}
+      DB_URL: postgresql+psycopg://postgres:postgres@host.docker.internal:5432/flights
       SUPPLIER_URLS: http://supplier1:8000,http://supplier2:8000,http://supplier3:8000
     ports: ["8000:8000"]
     depends_on:

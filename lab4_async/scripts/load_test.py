@@ -99,7 +99,20 @@ async def run_closed(url, c_count, duration, warmup, timeout):
 async def run_open(url, rate, duration, warmup, timeout):
     if warmup > 0:
         await _warmup(url, max(1, int(rate)), timeout)
-    lat, errs, h_lat, h_err, stop = [], [0], [], [0], asyncio.Event()
+
+    lat, errs, h_lat, h_err = [], [0], [], [0]
+    stop = asyncio.Event()
+    request_tasks = []
+
+    async def send_one(c):
+        try:
+            t0 = time.monotonic()
+            r = await c.get(url)
+            lat.append((time.monotonic() - t0) * 1000)
+            if r.status_code >= 400:
+                errs[0] += 1
+        except Exception:
+            errs[0] += 1
 
     async def sender(c):
         while not stop.is_set():
@@ -109,24 +122,34 @@ async def run_open(url, rate, duration, warmup, timeout):
                 return
             except asyncio.TimeoutError:
                 pass
-            try:
-                t0 = time.monotonic()
-                r = await c.get(url)
-                lat.append((time.monotonic() - t0) * 1000)
-                if r.status_code >= 400:
-                    errs[0] += 1
-            except Exception:
-                errs[0] += 1
+
+            if not stop.is_set():
+                request_tasks.append(
+                    asyncio.create_task(send_one(c))
+                )
 
     async with httpx.AsyncClient(timeout=timeout) as c:
-        tasks = [asyncio.create_task(sender(c))]
-        tasks.append(asyncio.create_task(_health_loop(stop, h_lat, h_err, timeout)))
+        sender_task = asyncio.create_task(sender(c))
+        health_task = asyncio.create_task(
+            _health_loop(stop, h_lat, h_err, timeout)
+        )
+
         t0 = time.monotonic()
         await asyncio.sleep(duration)
+        measurement_time = time.monotonic() - t0
+
         stop.set()
-        await asyncio.gather(*tasks, return_exceptions=True)
-    total = time.monotonic() - t0
-    _report(f"open rate={rate} rps", len(lat) / total, lat, errs[0], h_lat, h_err[0], total)
+
+        await asyncio.gather(sender_task, health_task)
+
+        if request_tasks:
+            await asyncio.gather(*request_tasks)
+
+    _report(
+        f"open rate={rate} rps",
+        len(lat) / measurement_time,
+        lat, errs[0], h_lat, h_err[0], measurement_time
+    )
 
 
 def _random_search_url(rng: random.Random) -> str:
