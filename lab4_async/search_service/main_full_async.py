@@ -17,6 +17,7 @@ from sqlalchemy import text
 from routes_builder import build_routes
 
 DB_URL = os.getenv("DB_URL", "postgresql+asyncpg://postgres:postgres@db:5432/flights")
+DB_URL = DB_URL.replace("postgresql+psycopg://", "postgresql+asyncpg://")
 SUPPLIER_URLS = [u.strip() for u in os.getenv(
     "SUPPLIER_URLS",
     "http://supplier1:8000,http://supplier2:8000,http://supplier3:8000"
@@ -125,10 +126,21 @@ async def search(request: Request,
         return {"routes": [], "failed_suppliers": failed,
                 "processing_time_ms": round((time.monotonic() - start) * 1000, 2),
                 "message": "search temporarily unavailable"}
+    routes = build_routes(
+        all_flights,
+        origin,
+        destination,
+        limit=None
+    )
 
-    routes = build_routes(all_flights, origin, destination)
-    return {"routes": routes, "failed_suppliers": failed,
-            "processing_time_ms": round((time.monotonic() - start) * 1000, 2)}
+    routes.sort(key=lambda route: float(route["total_price"]))
+    routes = routes[:20]
+
+    return {
+        "routes": routes,
+        "failed_suppliers": failed,
+        "processing_time_ms": round((time.monotonic() - start) * 1000, 2)
+    }
 
 
 @app.get("/health")

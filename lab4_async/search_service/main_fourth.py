@@ -1,6 +1,6 @@
 """
-Задача 4.2 — полностью асинхронная версия.
-httpx.AsyncClient + asyncpg + asyncio.gather + asyncio.timeout.
+Четвёртая версия: асинхронное получение данных и отдельно вынесенная
+обработка маршрутов. Условия поиска совпадают с первыми тремя версиями.
 """
 import asyncio
 import os
@@ -18,12 +18,11 @@ from sqlalchemy import text
 from routes_builder import build_routes
 
 DB_URL = os.getenv("DB_URL", "postgresql+asyncpg://postgres:postgres@db:5432/flights")
-# Для четвёртой версии используем опубликованные порты через Docker host gateway
-SUPPLIER_URLS = [
-    "http://host.docker.internal:8001",
-    "http://host.docker.internal:8002",
-    "http://host.docker.internal:8003",
-]
+DB_URL = DB_URL.replace("postgresql+psycopg://", "postgresql+asyncpg://")
+SUPPLIER_URLS = [u.strip() for u in os.getenv(
+    "SUPPLIER_URLS",
+    "http://supplier1:8000,http://supplier2:8000,http://supplier3:8000"
+).split(",") if u.strip()]
 
 SUPPLIER_TIMEOUT_S = 2.0
 RETRY_PAUSE_S = 0.2
@@ -31,7 +30,7 @@ RETRY_PAUSE_S = 0.2
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Один раз при старте создаём движок и HTTP-клиент (с пулами соединений)
+     # Один раз при старте создаём движок и HTTP-клиент (с пулами соединений)
     app.state.engine = create_async_engine(
         DB_URL, pool_size=40, max_overflow=0, pool_pre_ping=True
     )
