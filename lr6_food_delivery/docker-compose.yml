@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: food_delivery
+    network_mode: "host"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d food_delivery"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    restart: unless-stopped
+    network_mode: "host"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@127.0.0.1:5432/food_delivery
+    depends_on:
+      postgres:
+        condition: service_healthy
