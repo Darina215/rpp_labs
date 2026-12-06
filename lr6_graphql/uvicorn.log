@@ -1,0 +1,58 @@
+INFO:     Started server process [8538]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8003 (Press CTRL+C to quit)
+  SQL: get_authors([1, 2, 3])
+  SQL: get_comments_by_posts([1, 2, 3, 4])
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
+  SQL: get_authors([1, 2, 3])
+  SQL: get_comments_by_posts([1, 2, 3, 4])
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "GET /graphql?q=query%20%7B%0A%20%20posts%20%7B%0A%20%20%20%20title%0A%20%20%20%20author%20%7B%20name%20%7D%0A%20%20%20%20comments%20%7B%20text%20author%20%7B%20name%20%7D%20%7D%0A%20%20%7D%0A%7D%0A HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "WebSocket /graphql" [accepted]
+INFO:     connection open
+Событие publish недопустимо в состоянии ARCHIVED
+
+GraphQL request:1:12
+1 | mutation { publishPost(id: "1") { status } }
+  |            ^
+Traceback (most recent call last):
+  File "/workspaces/rpp_labs/lr6_graphql/app/schema.py", line 110, in call
+    return await operation
+           ^^^^^^^^^^^^^^^
+  File "/workspaces/rpp_labs/lr6_graphql/app/services.py", line 33, in publish
+    raise TransitionNotAllowed(
+        f"Событие publish недопустимо в состоянии {post.status.value}"
+    )
+app.services.TransitionNotAllowed: Событие publish недопустимо в состоянии ARCHIVED
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/workspaces/rpp_labs/lr6_graphql/.venv/lib/python3.14/site-packages/graphql/execution/executor.py", line 1467, in complete_awaitable_value
+    resolved = await self.with_abort_signal(result)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/rpp_labs/lr6_graphql/.venv/lib/python3.14/site-packages/graphql/execution/executor.py", line 1211, in with_abort_signal
+    return await awaitable
+           ^^^^^^^^^^^^^^^
+  File "/workspaces/rpp_labs/lr6_graphql/.venv/lib/python3.14/site-packages/strawberry/schema/schema_converter.py", line 1313, in _async_resolver
+    return await await_maybe(
+           ^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+    )
+    ^
+  File "/workspaces/rpp_labs/lr6_graphql/.venv/lib/python3.14/site-packages/strawberry/utils/await_maybe.py", line 13, in await_maybe
+    return await value
+           ^^^^^^^^^^^
+  File "/workspaces/rpp_labs/lr6_graphql/app/schema.py", line 143, in publish_post
+    return to_post(await call(services.publish(int(id))))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspaces/rpp_labs/lr6_graphql/app/schema.py", line 112, in call
+    raise GraphQLError(str(exc), extensions={"code": ERROR_CODES[type(exc)]})
+graphql.error.graphql_error.GraphQLError: Событие publish недопустимо в состоянии ARCHIVED
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "GET /graphql?q=mutation%20%7B%20publishPost(id%3A%20%221%22)%20%7B%20status%20%7D%20%7D HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "GET /graphql?q=mutation%20%7B%20publishPost(id%3A%20%221%22)%20%7B%20status%20%7D%20%7D HTTP/1.1" 200 OK
+INFO:     212.164.65.69:0 - "POST /graphql HTTP/1.1" 200 OK
