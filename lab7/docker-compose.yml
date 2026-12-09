@@ -1,0 +1,58 @@
+services:
+  postgres:
+    image: postgres:16
+    network_mode: host
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: lab7
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d lab7"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  service-1:
+    build: ./service
+    network_mode: host
+    environment:
+      INSTANCE_ID: service-1
+      PORT: 5001
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: lab7
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+
+  service-2:
+    build: ./service
+    network_mode: host
+    environment:
+      INSTANCE_ID: service-2
+      PORT: 5002
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: lab7
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+
+  service-3:
+    build: ./service
+    network_mode: host
+    environment:
+      INSTANCE_ID: service-3
+      PORT: 5003
+      DB_HOST: 127.0.0.1
+      DB_PORT: 5432
+      DB_NAME: lab7
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+
+  balancer:
+    build: ./balancer
+    network_mode: host
+    environment:
+      BALANCER_PORT: 8000
+      INSTANCES: "127.0.0.1:5001,127.0.0.1:5002,127.0.0.1:5003"
